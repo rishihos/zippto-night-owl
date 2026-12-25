@@ -8,4 +8,3 @@ India AI Open, Round 2, Data Analyst (Build).
 - `cost_sheet.json`, `cost_rider_by_hour.csv`: margin, packaging, night store and rider costs.
 - `questions.md`: the 12 business questions and the definitions to use.
 
-v1.1 adds `questions.md` and this README. The data files are unchanged from v1.
