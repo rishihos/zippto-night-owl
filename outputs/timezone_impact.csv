@@ -1,0 +1,11 @@
+metric,rows
+Raw UTC rows (legacy_pos),102224
+Delivered orders originating from UTC rows,95320
+Delivered rows whose night/day band changes vs naive parse,15602
+ ... wrongly DAY → actually NIGHT,8835
+ ... wrongly NIGHT → actually DAY,6767
+Since-launch delivered rows with wrong band under naive parse,12164
+Delivered rows with wrong launch inclusion under naive parse,171
+Delivered rows with wrong week under naive parse,1242
+Refund rows misbanded by refund timestamp,4303
+Refund rows wrongly since launch by refund timestamp,33

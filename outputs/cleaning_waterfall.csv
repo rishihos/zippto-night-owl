@@ -1,0 +1,7 @@
+step,rows,rule
+Raw rows,340249,
+Remove duplicate order rows,-3702,order_id
+Remove test orders,-900,is_test
+Remove cancelled orders,-8661,status
+Separate refund rows (not delivered orders),-10005,status + link
+Cleaned delivered orders,316981,

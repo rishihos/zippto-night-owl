@@ -1,0 +1,8 @@
+outcome,level,effect,ci_low,ci_high,p_value,controls,covariance
+night_orders_per_assigned_user,user,0.09678222811771038,0.06715513423264002,0.12640932200278074,1.5277834621246008e-10,"pre-period orders, pre-period GMV, tenure, city dummies",HC3
+night_any_order_conversion,user,0.003552076890116326,-0.004288154942438121,0.011392308722670772,0.3745533132232334,"pre-period orders, pre-period GMV, tenure, city dummies",HC3
+night_variable_cm_per_assigned_user,user,-12.732452786267093,-14.345512371899677,-11.119393200634509,5.471523392868789e-54,"pre-period orders, pre-period GMV, tenure, city dummies",HC3
+night_aov_gmv,order,1.1106595126105547,-4.0914839873491555,6.312803012570265,0.6756159305564144,"pre-period orders, pre-period GMV, tenure, city dummies",cluster-robust by customer
+night_net_aov,order,1.254194753159136,-4.040750862887967,6.549140369206239,0.6424689068807137,"pre-period orders, pre-period GMV, tenure, city dummies",cluster-robust by customer
+night_variable_cm_per_order,order,-24.67000531657674,-25.831775198321026,-23.508235434832457,0.0,"pre-period orders, pre-period GMV, tenure, city dummies",cluster-robust by customer
+night_contribution_margin_per_order,order,-24.62631759383475,-25.83757615398215,-23.41505903368735,0.0,"pre-period orders, pre-period GMV, tenure, city dummies",cluster-robust by customer

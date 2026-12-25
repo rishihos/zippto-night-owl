@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Zippto Night Owl — CFO Memo</title><link rel="stylesheet" href="report.css"><style>@page { size: A4; margin: 12mm 13mm 12mm 13mm; } body { background:#fffdf9; } .memo-page { border:0; padding:0; background:transparent; }</style></head><body><div class="memo-page">
+    <div class="memo-head">
+      <div>
+        <p class="eyebrow">Zippto Night Owl · CFO memo · 23 December 2026</p>
+        <h2>Stop scaling night free delivery</h2>
+      </div>
+      <div class="tofrom">To: Chief Financial Officer<br>From: Data &amp; Analytics<br>Re: Post-launch readout and decision</div>
+    </div>
+    <div class="memo-decision">
+      <span class="label">Decision requested</span>
+      <h3>Do not roll out blanket night free delivery. Hold standard night pricing and authorise only a capped, targeted test with a contribution guardrail.</h3>
+      <p>Night delivery is already loss-making after its store-night fixed cost. The offer bought frequency, not conversion or basket, and the frequency gain disappeared by week 16. Repeating it at scale would pay ₹25 per order to accelerate a negative-margin pool.</p>
+    </div>
+    <div class="memo-evidence">
+      <div class="memo-ev">
+        <span class="nummark">01</span>
+        <span class="stat neg">−₹24.36 / order</span>
+        <h4>Night is loss-making at full cost</h4>
+        <p>29,343 night orders since launch generated <b>−₹7.15 lakh</b> contribution after <b>₹20.61 lakh</b> of store-night fixed cost. All four cities lose; Hyderabad is worst at −₹54.67/order. Variable contribution is +₹45.87 before fixed cost: today's mix needs ~44,900 night orders (+53%) to break even.</p>
+      </div>
+      <div class="memo-ev">
+        <span class="nummark">02</span>
+        <span class="stat">+14.9% orders · −₹12.73 / user</span>
+        <h4>The offer buys the wrong thing</h4>
+        <p>Across 42,000 assigned customers, free delivery raised night orders per user from 0.650 to 0.747 (+0.0966; 95% CI 0.0675–0.1250; p&lt;0.001). Conversion (+0.35 pp; p=0.37) and AOV (+₹0.99; p=0.71) did not move. Variable contribution per assigned user fell from ₹38.44 to ₹25.71 (−₹12.73; 95% CI −14.39 to −11.17), about <b>−₹2.69 lakh</b> over eight weeks on the treated arm.</p>
+      </div>
+      <div class="memo-ev">
+        <span class="nummark">03</span>
+        <span class="stat">0.0000 · week-16 gap</span>
+        <h4>The lift is novelty, not a run-rate</h4>
+        <p>The frequency gap fell from <b>+0.0290</b> orders/user in W9 to <b>0.0000</b> in W16; the W9–10 average (+0.0252) is <b>70% larger</b> than W11–16 (+0.0077). The interaction is −0.00337 orders/user/week (p&lt;0.001). The weekly buyer gap fell from +1.96 pp to −0.24 pp; AOV had no trend (p=0.49). Randomisation was balanced, adjusted estimates were unchanged, and day outcomes were a clean placebo.</p>
+      </div>
+    </div>
+    <div class="memo-risks">
+      <div>
+        <h4>Risks and limits</h4>
+        <ul>
+          <li>Eight-week experiment in one extract; there was no pre-launch night baseline, so no night difference-in-differences. The fade is consistent with novelty/fatigue, not the only possible cause.</li>
+          <li>The ₹20.61 lakh fixed cost assumes 16 stores open for 56 nights at ₹2,300; actual avoidable cost depends on leases and operating choices. Overheads, payment fees and marketing are excluded.</li>
+          <li>A 3-day tenure imbalance (SMD −0.026) is immaterial after adjustment. Conversion and AOV confidence intervals include zero.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>What would change the decision</h4>
+        <ul>
+          <li><b>Partner funding or a capped basket rule:</b> a partner covering the ₹25 fee, or a minimum basket that lifts AOV by about ₹112/order at the 22% goods margin, would offset the fee give-up. Test it without the blanket waiver.</li>
+          <li><b>Re-test after novelty washes out:</b> pre-register incremental variable contribution per assigned user as the primary metric and enlarge only if its 95% lower bound is above zero over more than eight weeks.</li>
+          <li><b>Density or cost redesign:</b> pause low-volume store-nights if contracts allow, or lower the ₹58 rider cost through routing. These attack the real gap — fixed cost per order.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="memo-footer">
+      <b>Evidence base:</b> 340,249 raw rows → 316,981 cleaned delivered orders; 10,005 refunds linked to originals; 42,000 customers randomised 50/50; 5,000-replicate customer bootstrap; cluster-robust adjusted checks. Dollar amounts in INR; “CM” means contribution margin.
+      &nbsp; <a href="https://rishihos.github.io/zippto-night-owl/dashboard/">Live dashboard</a> · <a href="https://rishihos.github.io/zippto-night-owl/report/Zippto_Night_Owl_Report.pdf">Full report</a> · <a href="https://github.com/rishihos/zippto-night-owl">GitHub</a>
+    </div>
+    </div></body></html>

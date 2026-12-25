@@ -1,0 +1,1784 @@
+{
+  "meta": {
+    "title": "Zippto Night Owl — analytics readout",
+    "analysis_window_ist": [
+      "2026-08-03T06:00:31+05:30",
+      "2026-11-22T23:59:33+05:30"
+    ],
+    "weeks": "W1 starts 2026-08-03; W9 starts 2026-09-28; 16 complete Monday–Sunday weeks of delivered orders",
+    "launch_ist": "2026-09-28 00:00:00+05:30",
+    "night_definition": "hour in [0, 4) IST, i.e. 00:00:00–03:59:59",
+    "since_launch_definition": "created_at_ist >= 2026-09-28 00:00:00 IST",
+    "unit_economics_basis": "Gross margin on goods 22% of (GMV − discount + refund_gmv) + delivery fee − hourly rider cost − ₹7 packaging − ₹2,300 per night-enabled store-night. Refunds reduce net revenue by 22% of the refunded GMV and are attributed to the original order; rider/packaging/store costs remain because the order was fulfilled.",
+    "fixed_cost_basis": "16 night-enabled stores × 56 nights (28 Sep–22 Nov 2026) × ₹2,300 = ₹20,60,800. All 896 store-nights had at least one delivered night order; every rupee is allocated by store-night order count.",
+    "experiment_estimand": "Intention-to-treat (ITT) at assigned-customer level; treatment is the night free-delivery offer.",
+    "bootstrap": "5,000 stratified customer-bootstrap resamples, seed 20261223"
+  },
+  "answers": [
+    {
+      "q": 1,
+      "question": "How many delivered orders are there after cleaning (all 16 weeks)?",
+      "answer": "316,981 delivered orders after cleaning.",
+      "sql": "SELECT COUNT(*) AS delivered_orders\nFROM read_parquet('data/processed/delivered_orders.parquet');",
+      "result": [
+        {
+          "delivered_orders": 316981
+        }
+      ]
+    },
+    {
+      "q": 2,
+      "question": "What is the net GMV (GMV minus refunds) by city since launch? Rank the cities.",
+      "answer": "Net GMV since launch, ranked: Bengaluru ₹3,21,23,771.74; Mumbai ₹2,91,64,027.49; Gurugram ₹1,70,17,372.66; Hyderabad ₹1,68,15,852.52. Total ₹9,51,21,024.41.",
+      "sql": "SELECT\n    city,\n    ROUND(SUM(net_gmv), 2) AS net_gmv_inr,\n    RANK() OVER (ORDER BY SUM(net_gmv) DESC) AS city_rank\nFROM read_parquet('data/processed/delivered_orders.parquet')\nWHERE since_launch\nGROUP BY city\nORDER BY net_gmv_inr DESC;",
+      "result": [
+        {
+          "city": "Bengaluru",
+          "net_gmv_inr": 32123771.74,
+          "city_rank": 1
+        },
+        {
+          "city": "Mumbai",
+          "net_gmv_inr": 29164027.49,
+          "city_rank": 2
+        },
+        {
+          "city": "Gurugram",
+          "net_gmv_inr": 17017372.66,
+          "city_rank": 3
+        },
+        {
+          "city": "Hyderabad",
+          "net_gmv_inr": 16815852.52,
+          "city_rank": 4
+        }
+      ]
+    },
+    {
+      "q": 3,
+      "question": "What share of orders since launch are night orders (%)?",
+      "answer": "16.89% (29,343 of 173,726 delivered orders).",
+      "sql": "SELECT\n    COUNT(*) AS delivered_orders_since_launch,\n    COUNT(*) FILTER (WHERE night) AS night_orders,\n    ROUND(100.0 * COUNT(*) FILTER (WHERE night) / COUNT(*), 2) AS night_share_pct\nFROM read_parquet('data/processed/delivered_orders.parquet')\nWHERE since_launch;",
+      "result": [
+        {
+          "delivered_orders_since_launch": 173726,
+          "night_orders": 29343,
+          "night_share_pct": 16.89
+        }
+      ]
+    },
+    {
+      "q": 4,
+      "question": "What is the average order value (GMV) of night orders and of day orders since launch?",
+      "answer": "Night ₹475.08; day ₹575.30. Night AOV is ₹100.22 lower.",
+      "sql": "SELECT\n    band,\n    COUNT(*) AS delivered_orders,\n    ROUND(AVG(gmv), 2) AS aov_gmv_inr,\n    ROUND(SUM(gmv), 2) AS gmv_inr\nFROM read_parquet('data/processed/delivered_orders.parquet')\nWHERE since_launch\nGROUP BY band\nORDER BY CASE band WHEN 'night' THEN 1 ELSE 2 END;",
+      "result": [
+        {
+          "band": "night",
+          "delivered_orders": 29343,
+          "aov_gmv_inr": 475.08,
+          "gmv_inr": 13940154.26
+        },
+        {
+          "band": "day",
+          "delivered_orders": 144383,
+          "aov_gmv_inr": 575.3,
+          "gmv_inr": 83063651.18
+        }
+      ]
+    },
+    {
+      "q": 5,
+      "question": "What is the on-time % (delivered within the promised minutes) for night and for day orders since launch?",
+      "answer": "Night 80.31%; day 66.58% (night is 13.73 pp higher).",
+      "sql": "SELECT\n    band,\n    COUNT(*) AS delivered_orders,\n    COUNT(*) FILTER (WHERE on_time) AS on_time_orders,\n    ROUND(100.0 * COUNT(*) FILTER (WHERE on_time) / COUNT(*), 2) AS on_time_pct\nFROM read_parquet('data/processed/delivered_orders.parquet')\nWHERE since_launch\nGROUP BY band\nORDER BY CASE band WHEN 'night' THEN 1 ELSE 2 END;",
+      "result": [
+        {
+          "band": "night",
+          "delivered_orders": 29343,
+          "on_time_orders": 23566,
+          "on_time_pct": 80.31
+        },
+        {
+          "band": "day",
+          "delivered_orders": 144383,
+          "on_time_orders": 96136,
+          "on_time_pct": 66.58
+        }
+      ]
+    },
+    {
+      "q": 6,
+      "question": "What is the contribution margin per order for night and for day orders since launch (net revenue after discounts, minus rider, packaging and night store cost, including store-nights with no orders)?",
+      "answer": "Night −₹24.36 per order; day +₹94.88 per order. Night variable contribution is +₹45.87 before ₹70.23 of store fixed cost per order.",
+      "sql": "SELECT\n    band,\n    COUNT(*) AS delivered_orders,\n    ROUND(SUM(net_revenue), 2) AS net_revenue_inr,\n    ROUND(SUM(rider_cost), 2) AS rider_cost_inr,\n    ROUND(SUM(packaging_cost), 2) AS packaging_cost_inr,\n    ROUND(SUM(fixed_cost), 2) AS night_store_cost_inr,\n    ROUND(SUM(contribution_margin), 2) AS contribution_margin_inr,\n    ROUND(SUM(contribution_margin) / COUNT(*), 2) AS contribution_margin_per_order_inr\nFROM read_parquet('data/processed/delivered_orders.parquet')\nWHERE since_launch\nGROUP BY band\nORDER BY CASE band WHEN 'night' THEN 1 ELSE 2 END;",
+      "result": [
+        {
+          "band": "night",
+          "delivered_orders": 29343,
+          "net_revenue_inr": 3253201.95,
+          "rider_cost_inr": 1701894.0,
+          "packaging_cost_inr": 205401.0,
+          "night_store_cost_inr": 2060800.0,
+          "contribution_margin_inr": -714893.05,
+          "contribution_margin_per_order_inr": -24.36
+        },
+        {
+          "band": "day",
+          "delivered_orders": 144383,
+          "net_revenue_inr": 19736432.55,
+          "rider_cost_inr": 5026270.0,
+          "packaging_cost_inr": 1010681.0,
+          "night_store_cost_inr": 0.0,
+          "contribution_margin_inr": 13699481.55,
+          "contribution_margin_per_order_inr": 94.88
+        }
+      ]
+    },
+    {
+      "q": 7,
+      "question": "Which city has the most negative contribution margin per night order?",
+      "answer": "Hyderabad: −₹54.67 per night order (total night contribution −₹2,76,700.42 on 5,061 orders). Gurugram is the close runner-up at −₹53.49.",
+      "sql": "SELECT\n    city,\n    COUNT(*) AS night_orders,\n    ROUND(SUM(contribution_margin), 2) AS contribution_margin_inr,\n    ROUND(SUM(contribution_margin) / COUNT(*), 2) AS contribution_margin_per_night_order_inr\nFROM read_parquet('data/processed/delivered_orders.parquet')\nWHERE since_launch AND night\nGROUP BY city\nORDER BY contribution_margin_per_night_order_inr ASC, city ASC\nLIMIT 1;",
+      "result": [
+        {
+          "city": "Hyderabad",
+          "night_orders": 5061,
+          "contribution_margin_inr": -276700.42,
+          "contribution_margin_per_night_order_inr": -54.67
+        }
+      ]
+    },
+    {
+      "q": 8,
+      "question": "What is the night repeat rate: of customers with at least one night order since launch, what % placed 2 or more?",
+      "answer": "85.72% (7,687 of 8,968 night customers placed 2 or more night orders).",
+      "sql": "WITH night_buyers AS (\n    SELECT customer_id, COUNT(*) AS night_orders\n    FROM read_parquet('data/processed/delivered_orders.parquet')\n    WHERE since_launch AND night\n    GROUP BY customer_id\n)\nSELECT\n    COUNT(*) AS night_customers,\n    COUNT(*) FILTER (WHERE night_orders >= 2) AS repeat_customers,\n    ROUND(100.0 * COUNT(*) FILTER (WHERE night_orders >= 2) / COUNT(*), 2) AS repeat_rate_pct\nFROM night_buyers;",
+      "result": [
+        {
+          "night_customers": 8968,
+          "repeat_customers": 7687,
+          "repeat_rate_pct": 85.72
+        }
+      ]
+    },
+    {
+      "q": 9,
+      "question": "What is the refund rate (refunded GMV as % of GMV) for night and for day orders since launch?",
+      "answer": "Night 2.72%; day 1.81% (refunded GMV attributed to the original delivered order).",
+      "sql": "SELECT\n    band,\n    COUNT(*) AS delivered_orders,\n    ROUND(SUM(gmv), 2) AS gmv_inr,\n    ROUND(-SUM(refund_gmv), 2) AS refunded_gmv_inr,\n    ROUND(100.0 * -SUM(refund_gmv) / SUM(gmv), 2) AS refund_rate_pct\nFROM read_parquet('data/processed/delivered_orders.parquet')\nWHERE since_launch\nGROUP BY band\nORDER BY CASE band WHEN 'night' THEN 1 ELSE 2 END;",
+      "result": [
+        {
+          "band": "night",
+          "delivered_orders": 29343,
+          "gmv_inr": 13940154.26,
+          "refunded_gmv_inr": 378998.28,
+          "refund_rate_pct": 2.72
+        },
+        {
+          "band": "day",
+          "delivered_orders": 144383,
+          "gmv_inr": 83063651.18,
+          "refunded_gmv_inr": 1503782.75,
+          "refund_rate_pct": 1.81
+        }
+      ]
+    },
+    {
+      "q": 10,
+      "question": "How many duplicate order rows did you remove?",
+      "answer": "3,702 duplicate rows removed (340,249 raw rows → 336,547 unique order_id rows).",
+      "sql": "SELECT\n    COUNT(*) AS raw_rows,\n    COUNT(DISTINCT order_id) AS unique_order_ids,\n    COUNT(*) - COUNT(DISTINCT order_id) AS duplicate_rows_removed\nFROM read_csv_auto('data/raw/orders.csv', all_varchar = true);",
+      "result": [
+        {
+          "raw_rows": 340249,
+          "unique_order_ids": 336547,
+          "duplicate_rows_removed": 3702
+        }
+      ]
+    },
+    {
+      "q": 11,
+      "question": "How many raw rows have timestamps stamped in UTC?",
+      "answer": "102,224 raw rows (30.04% of all raw rows; all legacy_pos rows end in Z).",
+      "sql": "SELECT\n    COUNT(*) AS raw_rows_stamped_utc\nFROM read_csv_auto('data/raw/orders.csv', all_varchar = true)\nWHERE source_system = 'legacy_pos'\n  AND created_at LIKE '%Z';",
+      "result": [
+        {
+          "raw_rows_stamped_utc": 102224
+        }
+      ]
+    },
+    {
+      "q": 12,
+      "question": "Experiment: how many night orders per assigned user did the free-delivery group and the control group place since launch, and what is the % lift?",
+      "answer": "Free delivery: 0.7467 night orders per assigned user (15,754 / 21,098). Control: 0.6501 (13,589 / 20,902). Lift: +14.85%.",
+      "sql": "WITH assigned AS (\n    SELECT experiment_group, COUNT(*) AS assigned_users\n    FROM read_csv_auto('data/raw/experiment_assignment.csv')\n    GROUP BY experiment_group\n),\nnight_orders AS (\n    SELECT a.experiment_group, COUNT(*) AS night_orders\n    FROM read_parquet('data/processed/delivered_orders.parquet') AS d\n    JOIN read_csv_auto('data/raw/experiment_assignment.csv') AS a\n      ON d.customer_id = a.customer_id\n    WHERE d.since_launch AND d.night\n    GROUP BY a.experiment_group\n),\ncalc AS (\n    SELECT\n        a.experiment_group,\n        a.assigned_users,\n        COALESCE(n.night_orders, 0) AS night_orders,\n        COALESCE(n.night_orders, 0) * 1.0 / a.assigned_users AS orders_per_assigned_user\n    FROM assigned AS a\n    LEFT JOIN night_orders AS n USING (experiment_group)\n)\nSELECT\n    experiment_group,\n    assigned_users,\n    night_orders,\n    ROUND(orders_per_assigned_user, 6) AS orders_per_assigned_user,\n    ROUND(\n        100.0 * (\n            (SELECT orders_per_assigned_user FROM calc WHERE experiment_group = 'free_delivery')\n            / (SELECT orders_per_assigned_user FROM calc WHERE experiment_group = 'control')\n            - 1\n        ),\n        2\n    ) AS lift_pct\nFROM calc\nORDER BY experiment_group;",
+      "result": [
+        {
+          "experiment_group": "control",
+          "assigned_users": 20902,
+          "night_orders": 13589,
+          "orders_per_assigned_user": 0.650129,
+          "lift_pct": 14.85
+        },
+        {
+          "experiment_group": "free_delivery",
+          "assigned_users": 21098,
+          "night_orders": 15754,
+          "orders_per_assigned_user": 0.746706,
+          "lift_pct": 14.85
+        }
+      ]
+    }
+  ],
+  "quality": [
+    {
+      "issue": "Duplicate order_id rows",
+      "rows_affected": 3702,
+      "before_count": 340249,
+      "after_count": 336547,
+      "unit": "raw rows",
+      "fix": "Keep one row per order_id after parsing city/time; all duplicate groups agree on every business field.",
+      "validation": "1,547 representation-only pairs (different city spelling/source/time format) + 2,155 exact repeats; 3,702 extra rows removed."
+    },
+    {
+      "issue": "Test orders (is_test=True)",
+      "rows_affected": 900,
+      "before_count": 900,
+      "after_count": 0,
+      "unit": "rows after duplication fix",
+      "fix": "Drop test rows from the analysis population.",
+      "validation": "917 raw test rows; 900 remained after de-duplication; 0 remain in delivered data."
+    },
+    {
+      "issue": "Cancelled / unfulfilled orders",
+      "rows_affected": 8661,
+      "before_count": 8661,
+      "after_count": 0,
+      "unit": "rows after de-dup and test removal",
+      "fix": "Exclude from delivered-order metrics; no delivery minutes and no fulfilled GMV.",
+      "validation": "All 8,661 are CANCELLED and outside the delivered population."
+    },
+    {
+      "issue": "Refunds stored as negative rows",
+      "rows_affected": 10005,
+      "before_count": 10005,
+      "after_count": 0,
+      "unit": "standalone refund rows",
+      "fix": "Do not delete: link -R order_id to its delivered original, and attribute the refund to the original order's IST date, hour band, city and experiment group.",
+      "validation": "10,005/10,005 linked; 100% exactly [6.0] hours after the original; refund rows excluded from delivered-order counts; net GMV subtracts them."
+    },
+    {
+      "issue": "City spelling, case and whitespace variants",
+      "rows_affected": 102359,
+      "before_count": 13,
+      "after_count": 4,
+      "unit": "raw rows / raw city labels → canonical labels",
+      "fix": "Trim whitespace; title-case; map BLR/Bangalore→Bengaluru, Bombay→Mumbai, Gurgaon→Gurugram, Hyd→Hyderabad.",
+      "validation": "102,359 of 340,249 raw rows (30.1%) changed; 0 unmapped labels; order, customer, store and rider city agree on 100% of delivered rows."
+    },
+    {
+      "issue": "Trailing spaces in city values",
+      "rows_affected": 20665,
+      "before_count": 20665,
+      "after_count": 0,
+      "unit": "raw rows with padded city",
+      "fix": "str.strip() before mapping; included in the city normalisation above.",
+      "validation": "20,665 padded rows: 11,624 'bengaluru ' and 9,041 'hyderabad '; after trim, order↔customer city mismatches fall from 21,532 to 0 once test rows are removed."
+    },
+    {
+      "issue": "Timestamps stamped UTC vs IST mixed",
+      "rows_affected": 102224,
+      "before_count": 102224,
+      "after_count": 0,
+      "unit": "raw UTC rows",
+      "fix": "For source_system=legacy_pos, parse created_at as UTC then convert +05:30 to IST; for app, localise wall time as IST. Derive date/hour/band/week only after conversion.",
+      "validation": "All 102,224 legacy_pos rows end in Z and are UTC; 0 UTC rows remain untranslated. 95,320 delivered orders originate from UTC rows."
+    },
+    {
+      "issue": "Night/day band flips if UTC is treated as IST",
+      "rows_affected": 15602,
+      "before_count": 15602,
+      "after_count": 0,
+      "unit": "delivered rows with wrong band",
+      "fix": "Convert legacy_pos timestamps before computing hour and band.",
+      "validation": "8,835 move into night and 6,767 move out; 12,164 wrongly banded orders are since launch."
+    },
+    {
+      "issue": "Launch-boundary orders misdated by naive UTC parsing",
+      "rows_affected": 171,
+      "before_count": 171,
+      "after_count": 0,
+      "unit": "delivered rows on wrong side of 28-Sep-2026 00:00 IST",
+      "fix": "Compare the converted IST timestamp with the launch boundary.",
+      "validation": "201 raw rows change launch status; 171 remain after de-dup/test filtering. Week changes for 1,242 delivered rows."
+    },
+    {
+      "issue": "Week bucket shifted by naive UTC parsing",
+      "rows_affected": 1242,
+      "before_count": 1242,
+      "after_count": 0,
+      "unit": "delivered rows in wrong week",
+      "fix": "Compute week from IST timestamp; Monday-start weeks, W1 = 3-Aug-2026, W9 = 28-Sep-2026.",
+      "validation": "All 316,981 delivered rows fall in weeks 1–16 after correction."
+    },
+    {
+      "issue": "Refund timestamp is not the order timestamp",
+      "rows_affected": 4303,
+      "before_count": 4303,
+      "after_count": 0,
+      "unit": "refund rows misbanded if refund timestamp used",
+      "fix": "Attribute each refund to the original order's IST timestamp, city, customer and experiment group.",
+      "validation": "4,303 refund rows would be misbanded and 33 wrongly included since launch; original-order attribution removes both errors."
+    },
+    {
+      "issue": "Missing delivered_minutes",
+      "rows_affected": 18921,
+      "before_count": 18921,
+      "after_count": 0,
+      "unit": "rows missing delivered_minutes",
+      "fix": "Do not impute: every missing value belongs to a cancelled or refunded row, which is outside the delivered population.",
+      "validation": "18,921 raw missing = 8,793 CANCELLED + 10,128 REFUNDED; 0 missing among 316,981 delivered rows."
+    },
+    {
+      "issue": "Referential / city-dimension mismatches",
+      "rows_affected": 0,
+      "before_count": 0,
+      "after_count": 0,
+      "unit": "unmatched delivered rows",
+      "fix": "After cleaning and test removal, validate against customers, stores and riders; no rows need dropping.",
+      "validation": "0 missing keys; order city agrees with customer, store and rider city for every delivered row."
+    }
+  ],
+  "city_mapping": [
+    {
+      "city_raw": "Bengaluru",
+      "city_clean": "Bengaluru",
+      "raw_rows": 80300,
+      "delivered_orders": 107135
+    },
+    {
+      "city_raw": "bengaluru ",
+      "city_clean": "Bengaluru",
+      "raw_rows": 11624,
+      "delivered_orders": 107135
+    },
+    {
+      "city_raw": "Bangalore",
+      "city_clean": "Bengaluru",
+      "raw_rows": 11578,
+      "delivered_orders": 107135
+    },
+    {
+      "city_raw": "BLR",
+      "city_clean": "Bengaluru",
+      "raw_rows": 11501,
+      "delivered_orders": 107135
+    },
+    {
+      "city_raw": "Gurugram",
+      "city_clean": "Gurugram",
+      "raw_rows": 42640,
+      "delivered_orders": 56772
+    },
+    {
+      "city_raw": "Gurgaon",
+      "city_clean": "Gurugram",
+      "raw_rows": 9228,
+      "delivered_orders": 56772
+    },
+    {
+      "city_raw": "gurugram",
+      "city_clean": "Gurugram",
+      "raw_rows": 9088,
+      "delivered_orders": 56772
+    },
+    {
+      "city_raw": "Hyderabad",
+      "city_clean": "Hyderabad",
+      "raw_rows": 42111,
+      "delivered_orders": 56044
+    },
+    {
+      "city_raw": "hyderabad ",
+      "city_clean": "Hyderabad",
+      "raw_rows": 9041,
+      "delivered_orders": 56044
+    },
+    {
+      "city_raw": "Hyd",
+      "city_clean": "Hyderabad",
+      "raw_rows": 9035,
+      "delivered_orders": 56044
+    },
+    {
+      "city_raw": "Mumbai",
+      "city_clean": "Mumbai",
+      "raw_rows": 72839,
+      "delivered_orders": 97030
+    },
+    {
+      "city_raw": "Bombay",
+      "city_clean": "Mumbai",
+      "raw_rows": 15687,
+      "delivered_orders": 97030
+    },
+    {
+      "city_raw": "mumbai",
+      "city_clean": "Mumbai",
+      "raw_rows": 15577,
+      "delivered_orders": 97030
+    }
+  ],
+  "timezone_impact": [
+    {
+      "metric": "Raw UTC rows (legacy_pos)",
+      "rows": 102224
+    },
+    {
+      "metric": "Delivered orders originating from UTC rows",
+      "rows": 95320
+    },
+    {
+      "metric": "Delivered rows whose night/day band changes vs naive parse",
+      "rows": 15602
+    },
+    {
+      "metric": " ... wrongly DAY → actually NIGHT",
+      "rows": 8835
+    },
+    {
+      "metric": " ... wrongly NIGHT → actually DAY",
+      "rows": 6767
+    },
+    {
+      "metric": "Since-launch delivered rows with wrong band under naive parse",
+      "rows": 12164
+    },
+    {
+      "metric": "Delivered rows with wrong launch inclusion under naive parse",
+      "rows": 171
+    },
+    {
+      "metric": "Delivered rows with wrong week under naive parse",
+      "rows": 1242
+    },
+    {
+      "metric": "Refund rows misbanded by refund timestamp",
+      "rows": 4303
+    },
+    {
+      "metric": "Refund rows wrongly since launch by refund timestamp",
+      "rows": 33
+    }
+  ],
+  "cleaning_waterfall": [
+    {
+      "step": "Raw rows",
+      "rows": 340249,
+      "rule": null
+    },
+    {
+      "step": "Remove duplicate order rows",
+      "rows": -3702,
+      "rule": "order_id"
+    },
+    {
+      "step": "Remove test orders",
+      "rows": -900,
+      "rule": "is_test"
+    },
+    {
+      "step": "Remove cancelled orders",
+      "rows": -8661,
+      "rule": "status"
+    },
+    {
+      "step": "Separate refund rows (not delivered orders)",
+      "rows": -10005,
+      "rule": "status + link"
+    },
+    {
+      "step": "Cleaned delivered orders",
+      "rows": 316981,
+      "rule": null
+    }
+  ],
+  "store_night_audit": [
+    {
+      "city": "Bengaluru",
+      "stores": 4,
+      "nights": 56,
+      "store_nights": 224,
+      "empty_store_nights": 0,
+      "night_orders": 10070
+    },
+    {
+      "city": "Gurugram",
+      "stores": 4,
+      "nights": 56,
+      "store_nights": 224,
+      "empty_store_nights": 0,
+      "night_orders": 5239
+    },
+    {
+      "city": "Hyderabad",
+      "stores": 4,
+      "nights": 56,
+      "store_nights": 224,
+      "empty_store_nights": 0,
+      "night_orders": 5061
+    },
+    {
+      "city": "Mumbai",
+      "stores": 4,
+      "nights": 56,
+      "store_nights": 224,
+      "empty_store_nights": 0,
+      "night_orders": 8973
+    }
+  ],
+  "pipeline_summary": {
+    "raw_rows": 340249,
+    "dedup_rows": 336547,
+    "tests_after_dedup": 900,
+    "valid_rows": 335647,
+    "delivered_orders": 316981,
+    "refund_rows": 10005,
+    "cancelled_rows": 8661,
+    "since_launch_delivered": 173726,
+    "night_since_launch": 29343,
+    "first_delivered_ist": "2026-08-03T06:00:31+05:30",
+    "last_delivered_ist": "2026-11-22T23:59:33+05:30",
+    "utc_raw_rows": 102224,
+    "city_noncanonical_raw_rows": 102359,
+    "city_labels_after": [
+      "Bengaluru",
+      "Gurugram",
+      "Hyderabad",
+      "Mumbai"
+    ],
+    "scheduled_store_nights": 896,
+    "observed_store_nights": 896,
+    "empty_store_nights": 0,
+    "night_store_cost_total_inr": 2060800.0,
+    "fixed_cost_allocated_inr": 2060800.0,
+    "refund_link_rate": 1.0,
+    "refund_lag_hours": [
+      6.0
+    ],
+    "weeks_delivered": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "city_order_counts": {
+      "Bengaluru": 107135,
+      "Mumbai": 97030,
+      "Gurugram": 56772,
+      "Hyderabad": 56044
+    },
+    "status_after_cleaning": {
+      "delivered": 316981,
+      "refunded": 10005,
+      "cancelled": 8661
+    },
+    "night_dates": 56,
+    "night_last_date": "2026-11-22"
+  },
+  "unit_economics": {
+    "band": [
+      {
+        "band": "day",
+        "orders": 144383,
+        "gmv": 83063651.18,
+        "discount": 1693106.82,
+        "delivery_fee": 2165745.0,
+        "refund_gmv": -1503782.75,
+        "net_gmv": 81559868.43,
+        "net_revenue": 19736432.5542,
+        "rider_cost": 5026270.0,
+        "packaging_cost": 1010681.0,
+        "fixed_cost": 0.0,
+        "variable_cm": 13699481.5542,
+        "contribution_margin": 13699481.5542,
+        "on_time_orders": 96136,
+        "share_orders_pct": 83.1096093849,
+        "variable_cm_per_order": 94.8829263431,
+        "fixed_cost_per_order": 0.0,
+        "contribution_margin_per_order": 94.8829263431,
+        "cm_pct_net_revenue": 69.4121468841,
+        "cm_pct_net_gmv": 16.7968411645,
+        "refund_rate_pct": 1.8103980846,
+        "on_time_pct": 66.5840161238,
+        "aov_gmv": 575.3007707279
+      },
+      {
+        "band": "night",
+        "orders": 29343,
+        "gmv": 13940154.26,
+        "discount": 318078.94,
+        "delivery_fee": 339725.0,
+        "refund_gmv": -378998.28,
+        "net_gmv": 13561155.98,
+        "net_revenue": 3253201.9488,
+        "rider_cost": 1701894.0,
+        "packaging_cost": 205401.0,
+        "fixed_cost": 2060800.0,
+        "variable_cm": 1345906.9488000001,
+        "contribution_margin": -714893.0512,
+        "on_time_orders": 23566,
+        "share_orders_pct": 16.8903906151,
+        "variable_cm_per_order": 45.8680758205,
+        "fixed_cost_per_order": 70.2314010156,
+        "contribution_margin_per_order": -24.3633251951,
+        "cm_pct_net_revenue": -21.9750591095,
+        "cm_pct_net_gmv": -5.271623247,
+        "refund_rate_pct": 2.7187524107,
+        "on_time_pct": 80.3121698531,
+        "aov_gmv": 475.0759724636
+      }
+    ],
+    "city_band": [
+      {
+        "city": "Bengaluru",
+        "band": "day",
+        "orders": 48679,
+        "gmv": 27962302.45,
+        "discount": 569550.8,
+        "delivery_fee": 730185.0,
+        "refund_gmv": -511351.8,
+        "net_gmv": 27450950.65,
+        "net_revenue": 6644092.967,
+        "rider_cost": 1694742.0,
+        "packaging_cost": 340753.0,
+        "fixed_cost": 0.0,
+        "variable_cm": 4608597.967,
+        "contribution_margin": 4608597.967,
+        "on_time_orders": 32350,
+        "variable_cm_per_order": 94.6732259701,
+        "fixed_cost_per_order": 0.0,
+        "contribution_margin_per_order": 94.6732259701,
+        "cm_pct_net_revenue": 69.3638392763,
+        "on_time_pct": 66.4557612112,
+        "aov_gmv": 574.4222857906
+      },
+      {
+        "city": "Bengaluru",
+        "band": "night",
+        "orders": 10070,
+        "gmv": 4806626.25,
+        "discount": 108174.99,
+        "delivery_fee": 118275.0,
+        "refund_gmv": -133805.16,
+        "net_gmv": 4672821.09,
+        "net_revenue": 1122497.142,
+        "rider_cost": 584060.0,
+        "packaging_cost": 70490.0,
+        "fixed_cost": 515200.0,
+        "variable_cm": 467947.142,
+        "contribution_margin": -47252.858,
+        "on_time_orders": 8082,
+        "variable_cm_per_order": 46.4694282026,
+        "fixed_cost_per_order": 51.1618669315,
+        "contribution_margin_per_order": -4.6924387289,
+        "cm_pct_net_revenue": -4.2096194486,
+        "on_time_pct": 80.2581926514,
+        "aov_gmv": 477.3213753724
+      },
+      {
+        "city": "Gurugram",
+        "band": "day",
+        "orders": 25770,
+        "gmv": 14882048.36,
+        "discount": 306093.25,
+        "delivery_fee": 386550.0,
+        "refund_gmv": -266830.85,
+        "net_gmv": 14615217.51,
+        "net_revenue": 3534557.3372,
+        "rider_cost": 897068.0,
+        "packaging_cost": 180390.0,
+        "fixed_cost": 0.0,
+        "variable_cm": 2457099.3372,
+        "contribution_margin": 2457099.3372,
+        "on_time_orders": 17061,
+        "variable_cm_per_order": 95.3472773458,
+        "fixed_cost_per_order": 0.0,
+        "contribution_margin_per_order": 95.3472773458,
+        "cm_pct_net_revenue": 69.5164656502,
+        "on_time_pct": 66.2048894063,
+        "aov_gmv": 577.4950857586
+      },
+      {
+        "city": "Gurugram",
+        "band": "night",
+        "orders": 5239,
+        "gmv": 2469618.56,
+        "discount": 57209.25,
+        "delivery_fee": 59625.0,
+        "refund_gmv": -67463.41,
+        "net_gmv": 2402155.15,
+        "net_revenue": 575513.098,
+        "rider_cost": 303862.0,
+        "packaging_cost": 36673.0,
+        "fixed_cost": 515200.0,
+        "variable_cm": 234978.098,
+        "contribution_margin": -280221.902,
+        "on_time_orders": 4187,
+        "variable_cm_per_order": 44.8517079595,
+        "fixed_cost_per_order": 98.3393777438,
+        "contribution_margin_per_order": -53.4876697843,
+        "cm_pct_net_revenue": -48.6907948705,
+        "on_time_pct": 79.919832029,
+        "aov_gmv": 471.3912120634
+      },
+      {
+        "city": "Hyderabad",
+        "band": "day",
+        "orders": 25581,
+        "gmv": 14712791.02,
+        "discount": 301868.26,
+        "delivery_fee": 383715.0,
+        "refund_gmv": -258966.2,
+        "net_gmv": 14453824.82,
+        "net_revenue": 3497145.4432,
+        "rider_cost": 890202.0,
+        "packaging_cost": 179067.0,
+        "fixed_cost": 0.0,
+        "variable_cm": 2427876.4432,
+        "contribution_margin": 2427876.4432,
+        "on_time_orders": 17091,
+        "variable_cm_per_order": 94.9093641062,
+        "fixed_cost_per_order": 0.0,
+        "contribution_margin_per_order": 94.9093641062,
+        "cm_pct_net_revenue": 69.4245201589,
+        "on_time_pct": 66.8113052656,
+        "aov_gmv": 575.145264845
+      },
+      {
+        "city": "Hyderabad",
+        "band": "night",
+        "orders": 5061,
+        "gmv": 2420228.8,
+        "discount": 56052.32,
+        "delivery_fee": 60150.0,
+        "refund_gmv": -58201.1,
+        "net_gmv": 2362027.7,
+        "net_revenue": 567464.5836,
+        "rider_cost": 293538.0,
+        "packaging_cost": 35427.0,
+        "fixed_cost": 515200.0,
+        "variable_cm": 238499.5836,
+        "contribution_margin": -276700.4164,
+        "on_time_orders": 4053,
+        "variable_cm_per_order": 47.1249918198,
+        "fixed_cost_per_order": 101.7980636238,
+        "contribution_margin_per_order": -54.673071804,
+        "cm_pct_net_revenue": -48.7608256791,
+        "on_time_pct": 80.0829875519,
+        "aov_gmv": 478.2115787394
+      },
+      {
+        "city": "Mumbai",
+        "band": "day",
+        "orders": 44353,
+        "gmv": 25506509.35,
+        "discount": 515594.51,
+        "delivery_fee": 665295.0,
+        "refund_gmv": -466633.9,
+        "net_gmv": 25039875.45,
+        "net_revenue": 6060636.8068,
+        "rider_cost": 1544258.0,
+        "packaging_cost": 310471.0,
+        "fixed_cost": 0.0,
+        "variable_cm": 4205907.8068,
+        "contribution_margin": 4205907.8068,
+        "on_time_orders": 29634,
+        "variable_cm_per_order": 94.8280343336,
+        "fixed_cost_per_order": 0.0,
+        "contribution_margin_per_order": 94.8280343336,
+        "cm_pct_net_revenue": 69.3971267521,
+        "on_time_pct": 66.8139697427,
+        "aov_gmv": 575.0796868307
+      },
+      {
+        "city": "Mumbai",
+        "band": "night",
+        "orders": 8973,
+        "gmv": 4243680.65,
+        "discount": 96642.38,
+        "delivery_fee": 101675.0,
+        "refund_gmv": -119528.61,
+        "net_gmv": 4124152.04,
+        "net_revenue": 987727.1252,
+        "rider_cost": 520434.0,
+        "packaging_cost": 62811.0,
+        "fixed_cost": 515200.0,
+        "variable_cm": 404482.1252,
+        "contribution_margin": -110717.8748,
+        "on_time_orders": 7244,
+        "variable_cm_per_order": 45.0776914298,
+        "fixed_cost_per_order": 57.416694528,
+        "contribution_margin_per_order": -12.3390030982,
+        "cm_pct_net_revenue": -11.2093585339,
+        "on_time_pct": 80.7310821353,
+        "aov_gmv": 472.9388888889
+      }
+    ],
+    "diagnostics": {
+      "night_variable_cm_per_order": 45.86807582046825,
+      "night_fixed_cost_per_order": 70.23140101557442,
+      "night_contribution_margin_per_order": -24.363325195106157,
+      "day_contribution_margin_per_order": 94.88292634312904,
+      "night_orders": 29343,
+      "night_orders_negative_allocated_margin_pct": 28.92683093071601,
+      "cities_positive_night_cm": 4,
+      "cities_total": 4,
+      "night_gmv_share_pct": 14.370729268577447,
+      "night_net_gmv_share_pct": 14.256738785263044,
+      "night_contribution_total_inr": -714893.0512,
+      "day_contribution_total_inr": 13699481.554200001,
+      "night_store_fixed_total_inr": 2060800.0,
+      "all_orders_since_launch": 173726
+    }
+  },
+  "experiment": {
+    "summary": [
+      {
+        "assigned_users": 20902,
+        "buyers": 4426,
+        "orders": 13589,
+        "conversion": 21.1750071763,
+        "orders_per_assigned_user": 0.6501291742,
+        "aov_gmv": 474.5427220546,
+        "net_aov": 461.5644109206,
+        "variable_cm_per_order": 59.1300530429,
+        "variable_cm_per_assigned_user": 38.4421725576,
+        "contribution_margin_per_order": -11.170151153,
+        "contribution_margin_per_assigned_user": -7.2620411453,
+        "experiment_group": "control",
+        "gmv": 6448561.050000001,
+        "refund_gmv": -176362.27,
+        "net_gmv": 6272198.78,
+        "net_revenue": 1686803.2908,
+        "rider_cost": 788162.0,
+        "packaging_cost": 95123.0,
+        "fixed_cost": 955309.4748183128,
+        "variable_cm": 803518.2908,
+        "contribution_margin": -151791.1840183127,
+        "delivery_fee_per_order": 25.0,
+        "zero_fee_share_pct": 0.0,
+        "refund_rate_pct": 2.7349088988,
+        "orders_per_buyer": 3.0702666064
+      },
+      {
+        "assigned_users": 21098,
+        "buyers": 4542,
+        "orders": 15754,
+        "conversion": 21.5281069296,
+        "orders_per_assigned_user": 0.7467058489,
+        "aov_gmv": 475.5359407135,
+        "net_aov": 462.6734289704,
+        "variable_cm_per_order": 34.4286313317,
+        "variable_cm_per_assigned_user": 25.7080603849,
+        "contribution_margin_per_order": -35.7434218092,
+        "contribution_margin_per_assigned_user": -26.6898221245,
+        "experiment_group": "free_delivery",
+        "gmv": 7491593.21,
+        "refund_gmv": -202636.01,
+        "net_gmv": 7288957.2,
+        "net_revenue": 1566398.6579999998,
+        "rider_cost": 913732.0,
+        "packaging_cost": 110278.0,
+        "fixed_cost": 1105490.5251816874,
+        "variable_cm": 542388.658,
+        "contribution_margin": -563101.8671816873,
+        "delivery_fee_per_order": 0.0,
+        "zero_fee_share_pct": 100.0,
+        "refund_rate_pct": 2.7048453422,
+        "orders_per_buyer": 3.4685160722
+      }
+    ],
+    "effects": [
+      {
+        "metric": "conversion",
+        "unit": "%",
+        "definition": "buyers / assigned users * 100",
+        "control": 21.1750071763,
+        "free_delivery": 21.5281069296,
+        "difference": 0.3530997532,
+        "ci_low": -0.409259389,
+        "ci_high": 1.1145810985,
+        "bootstrap_se": 0.3906248071,
+        "p_value": 0.366029437,
+        "relative_lift_pct": 1.667530737,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "metric": "orders_per_assigned_user",
+        "unit": "orders",
+        "definition": "sum orders / assigned users",
+        "control": 0.6501291742,
+        "free_delivery": 0.7467058489,
+        "difference": 0.0965766747,
+        "ci_low": 0.0674764179,
+        "ci_high": 0.1250428224,
+        "bootstrap_se": 0.0148117407,
+        "p_value": 1e-10,
+        "relative_lift_pct": 14.8549978189,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "metric": "aov_gmv",
+        "unit": "INR",
+        "definition": "sum GMV / sum orders",
+        "control": 474.5427220546,
+        "free_delivery": 475.5359407135,
+        "difference": 0.9932186589,
+        "ci_low": -4.1009247328,
+        "ci_high": 6.2635830912,
+        "bootstrap_se": 2.6666546677,
+        "p_value": 0.7095513763,
+        "relative_lift_pct": 0.2093001563,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "metric": "net_aov",
+        "unit": "INR",
+        "definition": "sum net GMV / sum orders",
+        "control": 461.5644109206,
+        "free_delivery": 462.6734289704,
+        "difference": 1.1090180498,
+        "ci_low": -4.066649098,
+        "ci_high": 6.4487434174,
+        "bootstrap_se": 2.7182255471,
+        "p_value": 0.6832785293,
+        "relative_lift_pct": 0.2402737351,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "metric": "variable_cm_per_order",
+        "unit": "INR",
+        "definition": "sum variable CM / sum orders",
+        "control": 59.1300530429,
+        "free_delivery": 34.4286313317,
+        "difference": -24.7014217112,
+        "ci_low": -25.8457695743,
+        "ci_high": -23.5366619001,
+        "bootstrap_se": 0.5971811619,
+        "p_value": 0.0,
+        "relative_lift_pct": -41.7747328812,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "metric": "variable_cm_per_assigned_user",
+        "unit": "INR",
+        "definition": "sum variable CM / assigned users",
+        "control": 38.4421725576,
+        "free_delivery": 25.7080603849,
+        "difference": -12.7341121728,
+        "ci_low": -14.3887218433,
+        "ci_high": -11.1744687762,
+        "bootstrap_se": 0.810774091,
+        "p_value": 1.373387461e-55,
+        "relative_lift_pct": -33.1253707206,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "metric": "contribution_margin_per_order",
+        "unit": "INR",
+        "definition": "sum fully-loaded CM / sum orders",
+        "control": -11.170151153,
+        "free_delivery": -35.7434218092,
+        "difference": -24.5732706562,
+        "ci_low": -26.1287694811,
+        "ci_high": -22.9913347065,
+        "bootstrap_se": 0.8082208042,
+        "p_value": 4.84042165e-203,
+        "relative_lift_pct": -219.990493589,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "metric": "contribution_margin_per_assigned_user",
+        "unit": "INR",
+        "definition": "sum fully-loaded CM / assigned users",
+        "control": -7.2620411453,
+        "free_delivery": -26.6898221245,
+        "difference": -19.4277809792,
+        "ci_low": -20.7899747634,
+        "ci_high": -18.0791111772,
+        "bootstrap_se": 0.7019888348,
+        "p_value": 1.383183509e-168,
+        "relative_lift_pct": -267.5250744325,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      }
+    ],
+    "balance": [
+      {
+        "covariate": "Assigned users (n)",
+        "control": 20902.0,
+        "free_delivery": 21098.0,
+        "control_mean": null,
+        "free_delivery_mean": null,
+        "smd": null,
+        "p_value": 0.3388792392,
+        "test": "chi-square goodness of fit (50/50)"
+      },
+      {
+        "covariate": "pre_orders",
+        "control": null,
+        "free_delivery": null,
+        "control_mean": 3.4141230504,
+        "free_delivery_mean": 3.4075741776,
+        "smd": -0.0021494678,
+        "p_value": 0.8256813903,
+        "test": "Welch t-test; SMD = (T−C)/sqrt((varT+varC)/2)"
+      },
+      {
+        "covariate": "pre_gmv",
+        "control": null,
+        "free_delivery": null,
+        "control_mean": 1972.9106319969,
+        "free_delivery_mean": 1961.7794449711,
+        "smd": -0.0060737283,
+        "p_value": 0.5337231001,
+        "test": "Welch t-test; SMD = (T−C)/sqrt((varT+varC)/2)"
+      },
+      {
+        "covariate": "tenure_days",
+        "control": null,
+        "free_delivery": null,
+        "control_mean": 256.5687972443,
+        "free_delivery_mean": 253.617167504,
+        "smd": -0.0255499307,
+        "p_value": 0.0088470497,
+        "test": "Welch t-test; SMD = (T−C)/sqrt((varT+varC)/2)"
+      },
+      {
+        "covariate": "city share: Bengaluru",
+        "control": null,
+        "free_delivery": null,
+        "control_mean": 0.3405894173,
+        "free_delivery_mean": 0.343871457,
+        "smd": null,
+        "p_value": 0.4924894781,
+        "test": "overall 2×4 chi-square (p repeated on each city row)"
+      },
+      {
+        "covariate": "city share: Gurugram",
+        "control": null,
+        "free_delivery": null,
+        "control_mean": 0.1817051,
+        "free_delivery_mean": 0.1767466111,
+        "smd": null,
+        "p_value": 0.4924894781,
+        "test": "overall 2×4 chi-square (p repeated on each city row)"
+      },
+      {
+        "covariate": "city share: Hyderabad",
+        "control": null,
+        "free_delivery": null,
+        "control_mean": 0.1784996651,
+        "free_delivery_mean": 0.1766518153,
+        "smd": null,
+        "p_value": 0.4924894781,
+        "test": "overall 2×4 chi-square (p repeated on each city row)"
+      },
+      {
+        "covariate": "city share: Mumbai",
+        "control": null,
+        "free_delivery": null,
+        "control_mean": 0.2992058176,
+        "free_delivery_mean": 0.3027301166,
+        "smd": null,
+        "p_value": 0.4924894781,
+        "test": "overall 2×4 chi-square (p repeated on each city row)"
+      }
+    ],
+    "adjusted": [
+      {
+        "outcome": "night_orders_per_assigned_user",
+        "level": "user",
+        "effect": 0.0967822281,
+        "ci_low": 0.0671551342,
+        "ci_high": 0.126409322,
+        "p_value": 2e-10,
+        "controls": "pre-period orders, pre-period GMV, tenure, city dummies",
+        "covariance": "HC3"
+      },
+      {
+        "outcome": "night_any_order_conversion",
+        "level": "user",
+        "effect": 0.0035520769,
+        "ci_low": -0.0042881549,
+        "ci_high": 0.0113923087,
+        "p_value": 0.3745533132,
+        "controls": "pre-period orders, pre-period GMV, tenure, city dummies",
+        "covariance": "HC3"
+      },
+      {
+        "outcome": "night_variable_cm_per_assigned_user",
+        "level": "user",
+        "effect": -12.7324527863,
+        "ci_low": -14.3455123719,
+        "ci_high": -11.1193932006,
+        "p_value": 5.471523393e-54,
+        "controls": "pre-period orders, pre-period GMV, tenure, city dummies",
+        "covariance": "HC3"
+      },
+      {
+        "outcome": "night_aov_gmv",
+        "level": "order",
+        "effect": 1.1106595126,
+        "ci_low": -4.0914839873,
+        "ci_high": 6.3128030126,
+        "p_value": 0.6756159306,
+        "controls": "pre-period orders, pre-period GMV, tenure, city dummies",
+        "covariance": "cluster-robust by customer"
+      },
+      {
+        "outcome": "night_net_aov",
+        "level": "order",
+        "effect": 1.2541947532,
+        "ci_low": -4.0407508629,
+        "ci_high": 6.5491403692,
+        "p_value": 0.6424689069,
+        "controls": "pre-period orders, pre-period GMV, tenure, city dummies",
+        "covariance": "cluster-robust by customer"
+      },
+      {
+        "outcome": "night_variable_cm_per_order",
+        "level": "order",
+        "effect": -24.6700053166,
+        "ci_low": -25.8317751983,
+        "ci_high": -23.5082354348,
+        "p_value": 0.0,
+        "controls": "pre-period orders, pre-period GMV, tenure, city dummies",
+        "covariance": "cluster-robust by customer"
+      },
+      {
+        "outcome": "night_contribution_margin_per_order",
+        "level": "order",
+        "effect": -24.6263175938,
+        "ci_low": -25.837576154,
+        "ci_high": -23.4150590337,
+        "p_value": 0.0,
+        "controls": "pre-period orders, pre-period GMV, tenure, city dummies",
+        "covariance": "cluster-robust by customer"
+      }
+    ],
+    "weekly": [
+      {
+        "week": 9,
+        "experiment_group": "control",
+        "buyers": 1382,
+        "orders": 1659,
+        "gmv": 768926.56,
+        "refund_gmv": -18812.67,
+        "net_gmv": 750113.89,
+        "net_revenue": 202726.7302,
+        "variable_cm": 94891.7302,
+        "contribution_margin": -12313.963307158,
+        "fixed_cost": 107205.693507158,
+        "delivery_fee_per_order": 25.0,
+        "assigned_users": 20902,
+        "conversion_pct": 6.6118074825,
+        "orders_per_assigned_user": 0.0793703952,
+        "aov_gmv": 463.4879807113,
+        "net_aov": 452.1482157926,
+        "variable_cm_per_order": 57.1981496082,
+        "contribution_margin_per_order": -7.4225215836,
+        "variable_cm_per_assigned_user": 4.5398397378,
+        "contribution_margin_per_assigned_user": -0.5891284713,
+        "refund_rate_pct": 2.4466146676,
+        "week_start": "2026-09-28"
+      },
+      {
+        "week": 9,
+        "experiment_group": "free_delivery",
+        "buyers": 1809,
+        "orders": 2287,
+        "gmv": 1081523.3,
+        "refund_gmv": -25732.57,
+        "net_gmv": 1055790.73,
+        "net_revenue": 226755.914,
+        "variable_cm": 78100.914,
+        "contribution_margin": -72293.392492842,
+        "fixed_cost": 150394.306492842,
+        "delivery_fee_per_order": 0.0,
+        "assigned_users": 21098,
+        "conversion_pct": 8.5742724429,
+        "orders_per_assigned_user": 0.1083989004,
+        "aov_gmv": 472.900437254,
+        "net_aov": 461.6487669436,
+        "variable_cm_per_order": 34.1499405334,
+        "contribution_margin_per_order": -31.6105782653,
+        "variable_cm_per_assigned_user": 3.7018160015,
+        "contribution_margin_per_assigned_user": -3.426551924,
+        "refund_rate_pct": 2.3792894707,
+        "week_start": "2026-09-28"
+      },
+      {
+        "week": 10,
+        "experiment_group": "control",
+        "buyers": 1410,
+        "orders": 1649,
+        "gmv": 794631.93,
+        "refund_gmv": -24448.83,
+        "net_gmv": 770183.1,
+        "net_revenue": 206574.591,
+        "variable_cm": 99389.591,
+        "contribution_margin": -13548.9086549243,
+        "fixed_cost": 112938.4996549243,
+        "delivery_fee_per_order": 25.0,
+        "assigned_users": 20902,
+        "conversion_pct": 6.7457659554,
+        "orders_per_assigned_user": 0.0788919721,
+        "aov_gmv": 481.8871619163,
+        "net_aov": 467.0607034566,
+        "variable_cm_per_order": 60.2726446331,
+        "contribution_margin_per_order": -8.2164394511,
+        "variable_cm_per_assigned_user": 4.7550277964,
+        "contribution_margin_per_assigned_user": -0.6482111116,
+        "refund_rate_pct": 3.076749005,
+        "week_start": "2026-10-05"
+      },
+      {
+        "week": 10,
+        "experiment_group": "free_delivery",
+        "buyers": 1718,
+        "orders": 2117,
+        "gmv": 1015900.78,
+        "refund_gmv": -32934.69,
+        "net_gmv": 982966.09,
+        "net_revenue": 211283.8882,
+        "variable_cm": 73678.8882,
+        "contribution_margin": -70982.6121450757,
+        "fixed_cost": 144661.5003450757,
+        "delivery_fee_per_order": 0.0,
+        "assigned_users": 21098,
+        "conversion_pct": 8.1429519386,
+        "orders_per_assigned_user": 0.1003412646,
+        "aov_gmv": 479.8775531412,
+        "net_aov": 464.3203070383,
+        "variable_cm_per_order": 34.8034427019,
+        "contribution_margin_per_order": -33.5298120666,
+        "variable_cm_per_assigned_user": 3.4922214523,
+        "contribution_margin_per_assigned_user": -3.3644237437,
+        "refund_rate_pct": 3.2419199442,
+        "week_start": "2026-10-05"
+      },
+      {
+        "week": 11,
+        "experiment_group": "control",
+        "buyers": 1481,
+        "orders": 1779,
+        "gmv": 845116.54,
+        "refund_gmv": -21351.9,
+        "net_gmv": 823764.64,
+        "net_revenue": 220931.434,
+        "variable_cm": 105296.434,
+        "contribution_margin": -15329.3339424446,
+        "fixed_cost": 120625.7679424446,
+        "delivery_fee_per_order": 25.0,
+        "assigned_users": 20902,
+        "conversion_pct": 7.0854463688,
+        "orders_per_assigned_user": 0.0851114726,
+        "aov_gmv": 475.0514558741,
+        "net_aov": 463.0492636313,
+        "variable_cm_per_order": 59.1885519955,
+        "contribution_margin_per_order": -8.6168262746,
+        "variable_cm_per_assigned_user": 5.0376248206,
+        "contribution_margin_per_assigned_user": -0.7333907732,
+        "refund_rate_pct": 2.5265036228,
+        "week_start": "2026-10-12"
+      },
+      {
+        "week": 11,
+        "experiment_group": "free_delivery",
+        "buyers": 1618,
+        "orders": 2012,
+        "gmv": 951290.25,
+        "refund_gmv": -24033.03,
+        "net_gmv": 927257.22,
+        "net_revenue": 199479.8278,
+        "variable_cm": 68699.8278,
+        "contribution_margin": -68274.4042575554,
+        "fixed_cost": 136974.2320575554,
+        "delivery_fee_per_order": 0.0,
+        "assigned_users": 21098,
+        "conversion_pct": 7.6689733624,
+        "orders_per_assigned_user": 0.0953644895,
+        "aov_gmv": 472.8082753479,
+        "net_aov": 460.8634294235,
+        "variable_cm_per_order": 34.1450436382,
+        "contribution_margin_per_order": -33.9336005256,
+        "variable_cm_per_assigned_user": 3.2562246564,
+        "contribution_margin_per_assigned_user": -3.2360604919,
+        "refund_rate_pct": 2.5263614339,
+        "week_start": "2026-10-12"
+      },
+      {
+        "week": 12,
+        "experiment_group": "control",
+        "buyers": 1410,
+        "orders": 1652,
+        "gmv": 779881.26,
+        "refund_gmv": -20011.39,
+        "net_gmv": 759869.87,
+        "net_revenue": 204709.191,
+        "variable_cm": 97329.191,
+        "contribution_margin": -23475.3888992527,
+        "fixed_cost": 120804.5798992527,
+        "delivery_fee_per_order": 25.0,
+        "assigned_users": 20902,
+        "conversion_pct": 6.7457659554,
+        "orders_per_assigned_user": 0.079035499,
+        "aov_gmv": 472.0830871671,
+        "net_aov": 459.9696549637,
+        "variable_cm_per_order": 58.9159751816,
+        "contribution_margin_per_order": -14.2102838373,
+        "variable_cm_per_assigned_user": 4.6564534973,
+        "contribution_margin_per_assigned_user": -1.1231168739,
+        "refund_rate_pct": 2.5659534376,
+        "week_start": "2026-10-19"
+      },
+      {
+        "week": 12,
+        "experiment_group": "free_delivery",
+        "buyers": 1579,
+        "orders": 1908,
+        "gmv": 906805.0,
+        "refund_gmv": -28535.55,
+        "net_gmv": 878269.45,
+        "net_revenue": 188802.7108,
+        "variable_cm": 64782.7108,
+        "contribution_margin": -72012.7093007473,
+        "fixed_cost": 136795.4201007473,
+        "delivery_fee_per_order": 0.0,
+        "assigned_users": 21098,
+        "conversion_pct": 7.4841217177,
+        "orders_per_assigned_user": 0.0904351123,
+        "aov_gmv": 475.2646750524,
+        "net_aov": 460.3089360587,
+        "variable_cm_per_order": 33.9532027254,
+        "contribution_margin_per_order": -37.7425101157,
+        "variable_cm_per_assigned_user": 3.0705617025,
+        "contribution_margin_per_assigned_user": -3.413248142,
+        "refund_rate_pct": 3.1468231869,
+        "week_start": "2026-10-19"
+      },
+      {
+        "week": 13,
+        "experiment_group": "control",
+        "buyers": 1418,
+        "orders": 1675,
+        "gmv": 794944.59,
+        "refund_gmv": -20901.56,
+        "net_gmv": 774043.03,
+        "net_revenue": 208035.3658,
+        "variable_cm": 99160.3658,
+        "contribution_margin": -21998.7696091014,
+        "fixed_cost": 121159.1354091014,
+        "delivery_fee_per_order": 25.0,
+        "assigned_users": 20902,
+        "conversion_pct": 6.7840398048,
+        "orders_per_assigned_user": 0.0801358722,
+        "aov_gmv": 474.5937850746,
+        "net_aov": 462.115241791,
+        "variable_cm_per_order": 59.2002183881,
+        "contribution_margin_per_order": -13.1335937965,
+        "variable_cm_per_assigned_user": 4.7440611329,
+        "contribution_margin_per_assigned_user": -1.0524719935,
+        "refund_rate_pct": 2.629310302,
+        "week_start": "2026-10-26"
+      },
+      {
+        "week": 13,
+        "experiment_group": "free_delivery",
+        "buyers": 1543,
+        "orders": 1863,
+        "gmv": 887892.87,
+        "refund_gmv": -26527.88,
+        "net_gmv": 861364.99,
+        "net_revenue": 185170.9024,
+        "variable_cm": 64075.9024,
+        "contribution_margin": -72364.9621908986,
+        "fixed_cost": 136440.8645908986,
+        "delivery_fee_per_order": 0.0,
+        "assigned_users": 21098,
+        "conversion_pct": 7.3134894303,
+        "orders_per_assigned_user": 0.0883022087,
+        "aov_gmv": 476.5930595813,
+        "net_aov": 462.3537251744,
+        "variable_cm_per_order": 34.3939358025,
+        "contribution_margin_per_order": -38.8432432587,
+        "variable_cm_per_assigned_user": 3.0370604986,
+        "contribution_margin_per_assigned_user": -3.4299441744,
+        "refund_rate_pct": 2.9877343198,
+        "week_start": "2026-10-26"
+      },
+      {
+        "week": 14,
+        "experiment_group": "control",
+        "buyers": 1440,
+        "orders": 1703,
+        "gmv": 812093.77,
+        "refund_gmv": -23676.0,
+        "net_gmv": 788417.77,
+        "net_revenue": 212027.1334,
+        "variable_cm": 101332.1334,
+        "contribution_margin": -19803.3069888306,
+        "fixed_cost": 121135.4403888306,
+        "delivery_fee_per_order": 25.0,
+        "assigned_users": 20902,
+        "conversion_pct": 6.8892928906,
+        "orders_per_assigned_user": 0.0814754569,
+        "aov_gmv": 476.8606987669,
+        "net_aov": 462.9581738109,
+        "variable_cm_per_order": 59.5021335291,
+        "contribution_margin_per_order": -11.6284832583,
+        "variable_cm_per_assigned_user": 4.8479635155,
+        "contribution_margin_per_assigned_user": -0.9474359865,
+        "refund_rate_pct": 2.9154268724,
+        "week_start": "2026-11-02"
+      },
+      {
+        "week": 14,
+        "experiment_group": "free_delivery",
+        "buyers": 1591,
+        "orders": 1934,
+        "gmv": 925685.77,
+        "refund_gmv": -24350.58,
+        "net_gmv": 901335.19,
+        "net_revenue": 193568.6962,
+        "variable_cm": 67858.6962,
+        "contribution_margin": -68605.8634111694,
+        "fixed_cost": 136464.5596111694,
+        "delivery_fee_per_order": 0.0,
+        "assigned_users": 21098,
+        "conversion_pct": 7.5409991468,
+        "orders_per_assigned_user": 0.0916674566,
+        "aov_gmv": 478.6379369183,
+        "net_aov": 466.0471509824,
+        "variable_cm_per_order": 35.087226577,
+        "contribution_margin_per_order": -35.4735591578,
+        "variable_cm_per_assigned_user": 3.2163568206,
+        "contribution_margin_per_assigned_user": -3.2517709456,
+        "refund_rate_pct": 2.6305449202,
+        "week_start": "2026-11-02"
+      },
+      {
+        "week": 15,
+        "experiment_group": "control",
+        "buyers": 1415,
+        "orders": 1711,
+        "gmv": 810317.94,
+        "refund_gmv": -25885.01,
+        "net_gmv": 784432.93,
+        "net_revenue": 211054.9426,
+        "variable_cm": 99839.9426,
+        "contribution_margin": -23625.0813979679,
+        "fixed_cost": 123465.0239979679,
+        "delivery_fee_per_order": 25.0,
+        "assigned_users": 20902,
+        "conversion_pct": 6.7696871113,
+        "orders_per_assigned_user": 0.0818581954,
+        "aov_gmv": 473.5931852718,
+        "net_aov": 458.4645996493,
+        "variable_cm_per_order": 58.351807481,
+        "contribution_margin_per_order": -13.80776236,
+        "variable_cm_per_assigned_user": 4.776573658,
+        "contribution_margin_per_assigned_user": -1.1302785091,
+        "refund_rate_pct": 3.1944263754,
+        "week_start": "2026-11-09"
+      },
+      {
+        "week": 15,
+        "experiment_group": "free_delivery",
+        "buyers": 1517,
+        "orders": 1856,
+        "gmv": 876407.76,
+        "refund_gmv": -21049.93,
+        "net_gmv": 855357.83,
+        "net_revenue": 183894.7506,
+        "variable_cm": 63254.7506,
+        "contribution_margin": -70880.2254020321,
+        "fixed_cost": 134134.9760020321,
+        "delivery_fee_per_order": 0.0,
+        "assigned_users": 21098,
+        "conversion_pct": 7.1902550005,
+        "orders_per_assigned_user": 0.0879704237,
+        "aov_gmv": 472.2024568966,
+        "net_aov": 460.8608997845,
+        "variable_cm_per_order": 34.0812233836,
+        "contribution_margin_per_order": -38.1897766175,
+        "variable_cm_per_assigned_user": 2.9981396625,
+        "contribution_margin_per_assigned_user": -3.3595708315,
+        "refund_rate_pct": 2.4018420375,
+        "week_start": "2026-11-09"
+      },
+      {
+        "week": 16,
+        "experiment_group": "control",
+        "buyers": 1498,
+        "orders": 1761,
+        "gmv": 842648.46,
+        "refund_gmv": -21274.91,
+        "net_gmv": 821373.55,
+        "net_revenue": 220743.9028,
+        "variable_cm": 106278.9028,
+        "contribution_margin": -21696.4312186333,
+        "fixed_cost": 127975.3340186333,
+        "delivery_fee_per_order": 25.0,
+        "assigned_users": 20902,
+        "conversion_pct": 7.1667782987,
+        "orders_per_assigned_user": 0.084250311,
+        "aov_gmv": 478.5056558773,
+        "net_aov": 466.4245031232,
+        "variable_cm_per_order": 60.3514496309,
+        "contribution_margin_per_order": -12.3205174439,
+        "variable_cm_per_assigned_user": 5.0846283992,
+        "contribution_margin_per_assigned_user": -1.038007426,
+        "refund_rate_pct": 2.524766971,
+        "week_start": "2026-11-16"
+      },
+      {
+        "week": 16,
+        "experiment_group": "free_delivery",
+        "buyers": 1461,
+        "orders": 1777,
+        "gmv": 846087.48,
+        "refund_gmv": -19471.78,
+        "net_gmv": 826615.7,
+        "net_revenue": 177441.968,
+        "variable_cm": 61936.968,
+        "contribution_margin": -67687.6979813667,
+        "fixed_cost": 129624.6659813667,
+        "delivery_fee_per_order": 0.0,
+        "assigned_users": 21098,
+        "conversion_pct": 6.9248269978,
+        "orders_per_assigned_user": 0.084225993,
+        "aov_gmv": 476.1325154755,
+        "net_aov": 465.1748452448,
+        "variable_cm_per_order": 34.8547934721,
+        "contribution_margin_per_order": -38.0909949248,
+        "variable_cm_per_assigned_user": 2.9356795905,
+        "contribution_margin_per_assigned_user": -3.2082518713,
+        "refund_rate_pct": 2.301390868,
+        "week_start": "2026-11-16"
+      }
+    ],
+    "novelty": [
+      {
+        "outcome": "weekly_night_orders_per_assigned_user",
+        "unit": "orders/user/week",
+        "level": "assigned user-week (all assigned users, weeks 9–16)",
+        "effect_at_week9": 0.0238833931,
+        "weekly_change_in_effect": -0.0033746597,
+        "ci_low": -0.0042538991,
+        "ci_high": -0.0024954202,
+        "bootstrap_se": null,
+        "p_value": 0.0,
+        "method": "OLS interaction treated×week_index, cluster-robust by customer"
+      },
+      {
+        "outcome": "weekly_night_buyer_rate",
+        "unit": "percentage points/week",
+        "level": "assigned user-week (all assigned users, weeks 9–16)",
+        "effect_at_week9": 1.6017621315,
+        "weekly_change_in_effect": -0.2418853887,
+        "ci_low": -0.3071415805,
+        "ci_high": -0.1766291968,
+        "bootstrap_se": null,
+        "p_value": 0.0,
+        "method": "OLS interaction treated×week_index, cluster-robust by customer"
+      },
+      {
+        "outcome": "weekly_night_variable_cm_per_assigned_user_inr",
+        "unit": "INR/user/week",
+        "level": "assigned user-week (all assigned users, weeks 9–16)",
+        "effect_at_week9": -1.1156664301,
+        "weekly_change_in_effect": -0.1360278833,
+        "ci_low": -0.1971789653,
+        "ci_high": -0.0748768012,
+        "bootstrap_se": null,
+        "p_value": 1.3015e-05,
+        "method": "OLS interaction treated×week_index, cluster-robust by customer"
+      },
+      {
+        "outcome": "night_aov_gmv",
+        "unit": "INR/order",
+        "level": "delivered night orders, weeks 9–16",
+        "effect_at_week9": 3.8066119489,
+        "weekly_change_in_effect": -0.7938066402,
+        "ci_low": -3.0685861372,
+        "ci_high": 1.4809728567,
+        "bootstrap_se": null,
+        "p_value": 0.4940075754,
+        "method": "OLS interaction treated×week_index, cluster-robust by customer"
+      },
+      {
+        "outcome": "night_variable_cm_per_order_inr",
+        "unit": "INR/order",
+        "level": "delivered night orders, weeks 9–16",
+        "effect_at_week9": -24.3000099114,
+        "weekly_change_in_effect": -0.1107883262,
+        "ci_low": -0.6188123154,
+        "ci_high": 0.397235663,
+        "bootstrap_se": null,
+        "p_value": 0.6690712699,
+        "method": "OLS interaction treated×week_index, cluster-robust by customer"
+      },
+      {
+        "outcome": "night_contribution_margin_per_order_inr",
+        "unit": "INR/order",
+        "level": "delivered night orders, weeks 9–16",
+        "effect_at_week9": -24.4710104788,
+        "weekly_change_in_effect": -0.0788733588,
+        "ci_low": -0.6553126042,
+        "ci_high": 0.4975658866,
+        "bootstrap_se": null,
+        "p_value": 0.7885614823,
+        "method": "OLS interaction treated×week_index, cluster-robust by customer"
+      }
+    ],
+    "novelty_decay": {
+      "conversion_pp": {
+        "week_9_10_mean": 1.6798254717547185,
+        "week_11_16_mean": 0.4469425376480687,
+        "early_minus_late": 1.2328829341066498,
+        "fade_pct_of_early": 73.39351348320729
+      },
+      "orders_per_assigned_user": {
+        "week_9_10_mean": 0.025238898853479796,
+        "week_11_16_mean": 0.0076831461578284925,
+        "early_minus_late": 0.017555752695651305,
+        "fade_pct_of_early": 69.55831471716849
+      },
+      "aov_gmv_inr": {
+        "week_9_10_mean": 3.701423883848719,
+        "week_11_16_mean": 0.15850854004021167,
+        "early_minus_late": 3.5429153438085073,
+        "fade_pct_of_early": 95.71763340232745
+      },
+      "variable_cm_per_assigned_user_inr": {
+        "week_9_10_mean": -1.0504150402100823,
+        "week_11_16_mean": -1.7722136820598697,
+        "early_minus_late": 0.7217986418497875,
+        "fade_pct_of_early": 68.7155661542535
+      },
+      "contribution_margin_per_order_inr": {
+        "week_9_10_mean": -24.750714648633824,
+        "week_11_16_mean": -24.75936960492699,
+        "early_minus_late": 0.00865495629316726,
+        "fade_pct_of_early": 0.03496851067144839
+      }
+    },
+    "placebo": [
+      {
+        "outcome_domain": "day — placebo (intervention is night-only)",
+        "metric": "conversion",
+        "unit": "%",
+        "definition": "buyers / assigned users * 100",
+        "control": 86.532389245,
+        "free_delivery": 86.5721869372,
+        "difference": 0.0397976921,
+        "ci_low": -0.5916738377,
+        "ci_high": 0.6981933797,
+        "bootstrap_se": 0.3340616296,
+        "p_value": 0.9051701575,
+        "relative_lift_pct": 0.0459916714,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "outcome_domain": "day — placebo (intervention is night-only)",
+        "metric": "orders_per_assigned_user",
+        "unit": "orders",
+        "definition": "sum orders / assigned users",
+        "control": 3.4212993972,
+        "free_delivery": 3.4539292824,
+        "difference": 0.0326298852,
+        "ci_low": -0.0247283711,
+        "ci_high": 0.0924416068,
+        "bootstrap_se": 0.0303578729,
+        "p_value": 0.2824459393,
+        "relative_lift_pct": 0.9537278508,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "outcome_domain": "day — placebo (intervention is night-only)",
+        "metric": "aov_gmv",
+        "unit": "INR",
+        "definition": "sum GMV / sum orders",
+        "control": 574.0346546034,
+        "free_delivery": 576.5432745537,
+        "difference": 2.5086199502,
+        "ci_low": -0.3174693623,
+        "ci_high": 5.3372399483,
+        "bootstrap_se": 1.4583188837,
+        "p_value": 0.0853936251,
+        "relative_lift_pct": 0.4370154189,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "outcome_domain": "day — placebo (intervention is night-only)",
+        "metric": "variable_cm_per_order",
+        "unit": "INR",
+        "definition": "sum variable CM / sum orders",
+        "control": 94.6061047181,
+        "free_delivery": 95.1545854126,
+        "difference": 0.5484806945,
+        "ci_low": -0.0879310172,
+        "ci_high": 1.1854539507,
+        "bootstrap_se": 0.3253561455,
+        "p_value": 0.0918371085,
+        "relative_lift_pct": 0.5797519051,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "outcome_domain": "day — placebo (intervention is night-only)",
+        "metric": "variable_cm_per_assigned_user",
+        "unit": "INR",
+        "definition": "sum variable CM / assigned users",
+        "control": 323.6758090422,
+        "free_delivery": 328.6572089108,
+        "difference": 4.9813998686,
+        "ci_low": -0.8672319372,
+        "ci_high": 11.187901978,
+        "bootstrap_se": 3.1075171176,
+        "p_value": 0.1089311068,
+        "relative_lift_pct": 1.5390090113,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      },
+      {
+        "outcome_domain": "day — placebo (intervention is night-only)",
+        "metric": "contribution_margin_per_order",
+        "unit": "INR",
+        "definition": "sum fully-loaded CM / sum orders",
+        "control": 94.6061047181,
+        "free_delivery": 95.1545854126,
+        "difference": 0.5484806945,
+        "ci_low": -0.0879310172,
+        "ci_high": 1.1854539507,
+        "bootstrap_se": 0.3253561455,
+        "p_value": 0.0918371085,
+        "relative_lift_pct": 0.5797519051,
+        "method": "5,000 stratified customer-bootstrap resamples; two-sided normal p"
+      }
+    ]
+  }
+}

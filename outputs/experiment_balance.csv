@@ -1,0 +1,9 @@
+covariate,control,free_delivery,control_mean,free_delivery_mean,smd,p_value,test
+Assigned users (n),20902.0,21098.0,,,,0.33887923920748797,chi-square goodness of fit (50/50)
+pre_orders,,,3.4141230504257964,3.40757417764717,-0.002149467801319628,0.8256813902954211,Welch t-test; SMD = (T−C)/sqrt((varT+varC)/2)
+pre_gmv,,,1972.910631996938,1961.7794449710875,-0.006073728251828266,0.5337231001392787,Welch t-test; SMD = (T−C)/sqrt((varT+varC)/2)
+tenure_days,,,256.56879724428285,253.61716750402883,-0.02554993072266113,0.008847049709197698,Welch t-test; SMD = (T−C)/sqrt((varT+varC)/2)
+city share: Bengaluru,,,0.340589417280643,0.34387145701014316,,0.4924894781041237,overall 2×4 chi-square (p repeated on each city row)
+city share: Gurugram,,,0.18170509999043155,0.1767466110531804,,0.4924894781041237,overall 2×4 chi-square (p repeated on each city row)
+city share: Hyderabad,,,0.17849966510381782,0.17665181533794672,,0.4924894781041237,overall 2×4 chi-square (p repeated on each city row)
+city share: Mumbai,,,0.2992058176251077,0.3027301165987297,,0.4924894781041237,overall 2×4 chi-square (p repeated on each city row)

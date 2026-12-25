@@ -1,0 +1,61 @@
+{
+  "raw_rows": 340249,
+  "dedup_rows": 336547,
+  "tests_after_dedup": 900,
+  "valid_rows": 335647,
+  "delivered_orders": 316981,
+  "refund_rows": 10005,
+  "cancelled_rows": 8661,
+  "since_launch_delivered": 173726,
+  "night_since_launch": 29343,
+  "first_delivered_ist": "2026-08-03T06:00:31+05:30",
+  "last_delivered_ist": "2026-11-22T23:59:33+05:30",
+  "utc_raw_rows": 102224,
+  "city_noncanonical_raw_rows": 102359,
+  "city_labels_after": [
+    "Bengaluru",
+    "Gurugram",
+    "Hyderabad",
+    "Mumbai"
+  ],
+  "scheduled_store_nights": 896,
+  "observed_store_nights": 896,
+  "empty_store_nights": 0,
+  "night_store_cost_total_inr": 2060800.0,
+  "fixed_cost_allocated_inr": 2060800.0,
+  "refund_link_rate": 1.0,
+  "refund_lag_hours": [
+    6.0
+  ],
+  "weeks_delivered": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "city_order_counts": {
+    "Bengaluru": 107135,
+    "Mumbai": 97030,
+    "Gurugram": 56772,
+    "Hyderabad": 56044
+  },
+  "status_after_cleaning": {
+    "delivered": 316981,
+    "refunded": 10005,
+    "cancelled": 8661
+  },
+  "night_dates": 56,
+  "night_last_date": "2026-11-22"
+}

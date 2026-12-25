@@ -1,0 +1,14 @@
+city_raw,city_clean,raw_rows,delivered_orders
+Bengaluru,Bengaluru,80300,107135
+bengaluru ,Bengaluru,11624,107135
+Bangalore,Bengaluru,11578,107135
+BLR,Bengaluru,11501,107135
+Gurugram,Gurugram,42640,56772
+Gurgaon,Gurugram,9228,56772
+gurugram,Gurugram,9088,56772
+Hyderabad,Hyderabad,42111,56044
+hyderabad ,Hyderabad,9041,56044
+Hyd,Hyderabad,9035,56044
+Mumbai,Mumbai,72839,97030
+Bombay,Mumbai,15687,97030
+mumbai,Mumbai,15577,97030
